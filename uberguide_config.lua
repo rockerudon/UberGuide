@@ -59,6 +59,16 @@ local function number_value(value, fallback)
     return n;
 end
 
+local function range_value(value, fallback)
+    local n = number_value(value, fallback);
+    if (n < 0.1) then
+        return 0.1;
+    elseif (n > 6.0) then
+        return 6.0;
+    end
+    return n;
+end
+
 local function set_box(box, value)
     if (box ~= nil) then
         box[1] = value;
@@ -121,7 +131,7 @@ function config.load(settings)
     set_box(settings.window.open_nearby, bool_value(behavior.open_nearby, settings.window.open_nearby[1]));
     set_box(settings.window.open_on_interact, bool_value(behavior.open_on_interact, settings.window.open_on_interact[1]));
     set_box(settings.window.close_out_of_range, bool_value(behavior.close_out_of_range, settings.window.close_out_of_range[1]));
-    set_box(settings.window.range_yalms, 6.0);
+    set_box(settings.window.range_yalms, range_value(behavior.range_yalms, settings.window.range_yalms[1]));
 
     local filters = ini.filters or T{};
     set_box(settings.filters.show_unlocked_only, bool_value(filters.show_unlocked_only, settings.filters.show_unlocked_only[1]));
@@ -164,7 +174,7 @@ function config.save(settings)
     write_line(file, 'open_nearby', settings.window.open_nearby[1] == true);
     write_line(file, 'open_on_interact', settings.window.open_on_interact[1] == true);
     write_line(file, 'close_out_of_range', settings.window.close_out_of_range[1] == true);
-    write_line(file, 'range_yalms', '6');
+    write_line(file, 'range_yalms', string.format('%.1f', range_value(settings.window.range_yalms[1], 6.0)));
     file:write('\n[filters]\n');
     write_line(file, 'show_unlocked_only', settings.filters.show_unlocked_only[1] == true);
     file:write('\n[controller]\n');

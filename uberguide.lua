@@ -48,6 +48,16 @@ local app = T{
     last_uberwarp_check = 0,
 };
 
+local function clamp_range_yalms(value)
+    local n = tonumber(value) or 6.0;
+    if (n < 0.1) then
+        return 0.1;
+    elseif (n > 6.0) then
+        return 6.0;
+    end
+    return n;
+end
+
 if (app.settings.favorites == nil) then
     app.settings.favorites = T{};
 end
@@ -64,7 +74,7 @@ if (app.settings.window.close_out_of_range == nil) then
     app.settings.window.close_out_of_range = T{ true };
 end
 if (app.settings.window.range_yalms == nil) then app.settings.window.range_yalms = T{ 6.0 }; end
-app.settings.window.range_yalms[1] = 6.0;
+app.settings.window.range_yalms[1] = clamp_range_yalms(app.settings.window.range_yalms[1]);
 if (app.settings.window.x == nil) then app.settings.window.x = T{ 120 }; end
 if (app.settings.window.y == nil) then app.settings.window.y = T{ 120 }; end
 if (app.settings.window.width == nil) then app.settings.window.width = T{ 650 }; end
@@ -84,6 +94,7 @@ if (app.settings.controller.confirm_button == nil) then app.settings.controller.
 if (app.settings.controller.block_input == nil) then app.settings.controller.block_input = T{ true }; end
 
 config.load(app.settings);
+app.settings.window.range_yalms[1] = clamp_range_yalms(app.settings.window.range_yalms[1]);
 do
     local scheme = tostring(app.settings.controller.scheme[1] or 'Xbox'):lower():gsub('%s+', ''):gsub('[^%w]', '');
     if (scheme == 'xbox' or scheme == 'xinput') then
@@ -340,7 +351,7 @@ local function find_nearby_teleport()
         return nil;
     end
 
-    local distance = 6.0;
+    local distance = clamp_range_yalms(app.settings.window.range_yalms[1]);
 
     local max_sq = distance * distance;
     local nearest = nil;

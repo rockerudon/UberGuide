@@ -442,6 +442,36 @@ local function draw_combo(label, box, options)
     end
 end
 
+local function clamp_range_yalms(value)
+    local n = tonumber(value) or 6.0;
+    if (n < 0.1) then
+        return 0.1;
+    elseif (n > 6.0) then
+        return 6.0;
+    end
+    return n;
+end
+
+local function draw_range_slider(box)
+    if (box == nil) then
+        return;
+    end
+
+    local value = { clamp_range_yalms(box[1]) };
+    if (value[1] ~= box[1]) then
+        box[1] = value[1];
+    end
+
+    imgui.SetNextItemWidth(260);
+    if (imgui.SliderFloat('Teleport proximity range##ug_range_yalms', value, 0.1, 6.0, '%.1f yalm')) then
+        box[1] = math.floor((clamp_range_yalms(value[1]) * 10.0) + 0.5) / 10.0;
+        save_settings();
+    end
+    if (imgui.IsItemHovered()) then
+        imgui.SetTooltip('Distance used for opening near teleport objects and closing when you leave range.');
+    end
+end
+
 local function controller_scheme_key()
     if (ctx.settings == nil or ctx.settings.controller == nil) then
         return 'xbox';
@@ -508,11 +538,12 @@ local function draw_config_tab()
     imgui.BeginChild('##ug_config', { 0, 460 }, true);
     imgui.Text('Behavior');
     imgui.Separator();
-    draw_checkbox('Open when near a teleport object (6 yalms)', s.window.open_nearby);
+    draw_checkbox('Open when near a teleport object', s.window.open_nearby);
     draw_checkbox('Open when interacting with a teleport object', s.window.open_on_interact);
-    draw_checkbox('Close when leaving 6 yalm range', s.window.close_out_of_range);
+    draw_checkbox('Close when leaving proximity range', s.window.close_out_of_range);
     draw_checkbox('Close after sending an UberWarp command', s.window.close_on_warp);
     draw_checkbox('Show only unlocked destinations', s.filters.show_unlocked_only);
+    draw_range_slider(s.window.range_yalms);
 
     imgui.Spacing();
     imgui.Text('Controller');

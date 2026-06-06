@@ -63,7 +63,7 @@ UberGuide enables its main quality-of-life options by default:
 
 - Open near supported teleport objects.
 - Open after interacting with supported teleport objects.
-- Close when leaving 6 yalms.
+- Close when leaving the configured proximity range.
 - Close after selecting a route.
 - Show only learned unlocked destinations.
 - Enable controller navigation and block game input while controlling the window.
@@ -106,9 +106,3 @@ will not run.
 ## License
 
 Use and distribute under the same terms you choose for this repository.
-
-## Support
-
-If you find this project useful, you can support development here:
-
-<a href="https://www.buymeacoffee.com/rockmizx" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50" width="210"></a>
