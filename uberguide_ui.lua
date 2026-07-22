@@ -5,6 +5,45 @@ local data = require('uberguide_data');
 
 local ui = T{};
 
+local function addons_imgui43()
+    local ok, addons = pcall(function()
+        return AshitaCore:GetPluginManager():Get('addons');
+    end);
+    if (not ok or addons == nil or addons.GetInterfaceVersion == nil) then
+        return false;
+    end
+    return (tonumber(addons:GetInterfaceVersion()) or 0) >= 4.3;
+end
+
+local IMGUI43 = addons_imgui43();
+local CHILD_BORDER = ImGuiChildFlags_Borders or 1;
+local CHILD_NONE = ImGuiChildFlags_None or 0;
+
+local function begin_child(id, size, border, window_flags)
+    if (IMGUI43) then
+        local child_flags = border and CHILD_BORDER or CHILD_NONE;
+        local ok, result = pcall(imgui.BeginChild, id, size, child_flags, window_flags or 0);
+        if (ok) then return result; end
+        ok, result = pcall(imgui.BeginChild, id, size, child_flags);
+        if (ok) then return result; end
+    end
+    return imgui.BeginChild(id, size, border, window_flags);
+end
+
+local STYLE_WINDOW_PADDING = 2;
+local STYLE_WINDOW_ROUNDING = 3;
+local STYLE_CHILD_ROUNDING = 7;
+local STYLE_POPUP_ROUNDING = 9;
+local STYLE_FRAME_PADDING = 11;
+local STYLE_FRAME_ROUNDING = 12;
+local STYLE_ITEM_SPACING = 14;
+local STYLE_SCROLLBAR_ROUNDING = 19;
+
+local function push_style_var(idx, value)
+    local ok = pcall(imgui.PushStyleVar, idx, value);
+    return ok and 1 or 0;
+end
+
 local THEME_COLORS = T{
     { 'ImGuiCol_WindowBg',             { 0.10, 0.10, 0.10, 0.94 } },
     { 'ImGuiCol_ChildBg',              { 0.12, 0.12, 0.12, 0.60 } },
@@ -99,20 +138,23 @@ local function push_theme()
         imgui.PushStyleColor(_G[c[1]], c[2]);
     end
 
-    imgui.PushStyleVar(ImGuiStyleVar_WindowPadding, { 12, 10 });
-    imgui.PushStyleVar(ImGuiStyleVar_FramePadding, { 7, 4 });
-    imgui.PushStyleVar(ImGuiStyleVar_ItemSpacing, { 8, 6 });
-    imgui.PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0);
-    imgui.PushStyleVar(ImGuiStyleVar_WindowRounding, 5.0);
-    imgui.PushStyleVar(ImGuiStyleVar_ChildRounding, 4.0);
-    imgui.PushStyleVar(ImGuiStyleVar_PopupRounding, 4.0);
-    imgui.PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 4.0);
+    local var_count = 0;
+    var_count = var_count + push_style_var(STYLE_WINDOW_PADDING, { 12, 10 });
+    var_count = var_count + push_style_var(STYLE_FRAME_PADDING, { 7, 4 });
+    var_count = var_count + push_style_var(STYLE_ITEM_SPACING, { 8, 6 });
+    var_count = var_count + push_style_var(STYLE_FRAME_ROUNDING, 4.0);
+    var_count = var_count + push_style_var(STYLE_WINDOW_ROUNDING, 5.0);
+    var_count = var_count + push_style_var(STYLE_CHILD_ROUNDING, 4.0);
+    var_count = var_count + push_style_var(STYLE_POPUP_ROUNDING, 4.0);
+    var_count = var_count + push_style_var(STYLE_SCROLLBAR_ROUNDING, 4.0);
 
-    return #THEME_COLORS, 8;
+    return #THEME_COLORS, var_count;
 end
 
 local function pop_theme(color_count, var_count)
-    imgui.PopStyleVar(var_count);
+    if (var_count > 0) then
+        imgui.PopStyleVar(var_count);
+    end
     imgui.PopStyleColor(color_count);
 end
 
@@ -318,7 +360,7 @@ local function draw_destination_table(id, items, options)
     if (#rows > 0 and ctx.nav_index > #rows) then ctx.nav_index = #rows; end
 
     imgui.Text(string.format('%d destination%s', #rows, #rows == 1 and '' or 's'));
-    imgui.BeginChild(id, { 0, options.height or 430 }, true);
+    begin_child(id, { 0, options.height or 430 }, true);
 
     if (#rows == 0) then
         local hint = unlock_hint(items);
@@ -535,7 +577,7 @@ local function draw_config_tab()
         return;
     end
 
-    imgui.BeginChild('##ug_config', { 0, 460 }, true);
+    begin_child('##ug_config', { 0, 460 }, true);
     imgui.Text('Behavior');
     imgui.Separator();
     draw_checkbox('Open when near a teleport object', s.window.open_nearby);
@@ -709,7 +751,7 @@ end
 local function draw_tabs()
     local focused = ctx.nav_focus == 'tabs';
 
-    imgui.PushStyleVar(ImGuiStyleVar_ItemSpacing, { 5, 6 });
+    local tab_style_count = push_style_var(STYLE_ITEM_SPACING, { 5, 6 });
 
     for index, tab in ipairs(TABS) do
         local active = ctx.active_tab == index;
@@ -746,7 +788,9 @@ local function draw_tabs()
         end
     end
 
-    imgui.PopStyleVar();
+    if (tab_style_count > 0) then
+        imgui.PopStyleVar(tab_style_count);
+    end
 end
 
 function ui.handle_controller_button(button)
@@ -865,7 +909,7 @@ local function draw_grouped(id, groups, field_name)
         end
     end
 
-    imgui.BeginChild(id .. '_groups', { 238, 460 }, true);
+    begin_child(id .. '_groups', { 238, 460 }, true);
     if (#visible_groups == 0) then
         imgui.TextDisabled('No destinations for this view.');
     end
@@ -900,11 +944,11 @@ local function draw_grouped(id, groups, field_name)
 
     imgui.SameLine();
 
-    imgui.BeginChild(id .. '_content', { 0, 460 }, false);
+    begin_child(id .. '_content', { 0, 460 }, false);
     if (selected ~= nil) then
         draw_destination_table(id .. '_destinations', selected.items, T{ height = 430 });
     else
-        imgui.BeginChild(id .. '_destinations', { 0, 430 }, true);
+        begin_child(id .. '_destinations', { 0, 430 }, true);
         imgui.TextDisabled('No destinations for this view.');
         imgui.EndChild();
     end
@@ -926,7 +970,7 @@ local function draw_favorites_tab()
     local items = favorite_destinations();
     if (#items == 0) then
         ctx.nav_rows = T{};
-        imgui.BeginChild('##ug_favorites_empty', { 0, 430 }, true);
+        begin_child('##ug_favorites_empty', { 0, 430 }, true);
         imgui.TextDisabled('No favorites yet.');
         imgui.TextDisabled('Right-click a destination and choose Add to favorites.');
         imgui.EndChild();

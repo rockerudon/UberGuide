@@ -1,6 +1,6 @@
 addon.name    = 'UberGuide';
 addon.author  = 'rockerudon';
-addon.version = '1.0';
+addon.version = '1.1';
 addon.desc    = 'ImGui teleport directory for UberWarp.';
 addon.link    = '';
 
